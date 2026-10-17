@@ -1,0 +1,11 @@
+from pydantic_settings import SettingsConfigDict,BaseSettings
+from pydantic import SecretStr
+class Settings(BaseSettings):
+    model_config=SettingsConfigDict(env_file=".env",env_file_encoding="utf-8")
+    openai_api_key: SecretStr
+    pinecone_api_key: SecretStr
+    embedding_model:str="text-embedding-3-large"
+    embedding_diamension:int=1536
+    pinecone_index:str="fieldoracle"
+    pinecone_cloud="aws"
+    pinecone_region:str="us-east-1"
