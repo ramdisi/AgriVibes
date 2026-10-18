@@ -1,7 +1,4 @@
 from pydantic import BaseModel, Field
-class CitedSentence(BaseModel):
-    sentence:str
-    citations: list[str]
 
 class CitedSentence(BaseModel):
     """One sentence of the answer and every passage it draws on."""
@@ -12,7 +9,7 @@ class CitedSentence(BaseModel):
     )
 
 class CitedAnswer(BaseModel):
-    """The final answi: sentences written only from retrieved passages, each with its citations."""
+    """The final answer: sentences written only from retrieved passages, each with its citations."""
 
     found: bool = Field(
         description="True only if the retrieved passages answer the question. False if the knowledge base does not cover it."
