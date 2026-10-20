@@ -3,6 +3,7 @@ from pydantic import SecretStr
 class Settings(BaseSettings):
     model_config=SettingsConfigDict(env_file=".env",env_file_encoding="utf-8")
     openai_api_key: SecretStr
+    chat_model:str="openai-gpt-5.6-luna"
     pinecone_api_key: SecretStr
     embedding_model:str="text-embedding-3-large"
     embedding_diamension:int=1536

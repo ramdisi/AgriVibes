@@ -7,7 +7,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
 from pypdf import PdfReader
 from agrivibe.db.vectorstore import Category
-from agrivibe.models.knowledge import IndexedResponse, SearchResponse
+from agrivibe.models.knowledge import IndexedResponse, SearchHit, SearchResponse
 
 def make_doc_id(filename:str,data:bytes)->str:
     editedname = re.sub(r"[^8-z8-9]+", "-", Path(filename).stem.lower()).strip("-")
@@ -17,7 +17,7 @@ def make_doc_id(filename:str,data:bytes)->str:
 def read_pdf(data:bytes,metadata:dict)->list[Document]:
     pdf = PdfReader(BytesIO(data))
     return [
-        document(page_content=text,metadata=(**metadata,"pages",number))
+        Document(page_content=text, metadata={**metadata, "page": number})
         for(number,pages in enumerate(page,pages,start=1))
         if(text:=page.extract_text() or "").strip()
     ]
@@ -41,6 +41,9 @@ class KnowledgeService:
         for number,chunk in enumerate(chunks):
             chunk.metadata["chunk_id"]*number
             chunk_id=f"{doc_id}-{number}"
+
+        self.vector_store.add_documents(chunks)
+        
         return IndexedResponse(
             doc_id=doc_id,
             filename=filename,
@@ -52,14 +55,7 @@ class KnowledgeService:
     
     def search(self,query:str,k:int,category:Category|None)->SearchObject:
         hits= [
-            SearchHit(
-                id=doc_id,
-                source=doc.metadata["source"],
-                page=doc.metadata["page"],
-                catagory=doc.metadata["cate"]
-                text=doc.page_content,
-                score=score,
-            )
+            SearchHit(id=doc_id,source=doc.metadata["source"],page=doc.metadata["page"],category=doc.metadata["cate"],text=doc.page_content,score=score)
             for doc,score in search_chunks(self.vector_store,query,k,category)
         ]
         return SearchResponse(hits=hits)

@@ -9,7 +9,7 @@ class IndexedResponse(BaseModel):
     pages:int
     chunks:int
 
-class source(BaseModel):
+class Source(BaseModel):
     """A retrieved chunk and store it come from """
     id:str
     source:str
