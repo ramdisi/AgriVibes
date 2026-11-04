@@ -14,7 +14,7 @@ def get_index_document (file:UploadFile,category:Annotated[Category, Form()],ser
     if not (file.filename or "").endswith(".pdf"):
         raise HTTPException(status_code=400,detail="Only PDF files are allowed.")
     try:
-        service.index_pdf(file.filename,file.file.read(),category)
+        service.index_pdf(file.filename or "",file.file.read(),category)
     except Exception as e:
         raise HTTPException(status_code=422,detail=f"An error occurred while processing the file: {str(e)}")
 
@@ -22,4 +22,4 @@ def get_index_document (file:UploadFile,category:Annotated[Category, Form()],ser
 @router.post("/search")
 def search(request: SearchRequest, service: Service) -> SearchResponse:
     """ Plain vector search, no model involved. Useful for checking what retrieval returns."""
-    return service.search(request.query, request.k, request.category)
+    return service.search(request.query, request.k, request.category,request.rerank)

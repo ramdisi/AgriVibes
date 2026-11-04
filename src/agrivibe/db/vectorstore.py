@@ -5,14 +5,17 @@ from langchain_pinecone import PineconeVectorStore
 from typing import Literal
 from langchain_openai import OpenAIEmbeddings
 from pydantic import BaseModel
-from pinecone import ServerlessSpec,Pinecone 
+from pinecone import ServerlessSpec,Pinecone
+from agrivibe.core.reranker import Reranker, rerank
 
 from agrivibe.config import Settings
 
 Category=Literal["cultivation_guids","policy","farm_record"]
-def search_chunks(vector_store,query:str,k:int,category:Category | None=None)->list[tuple[Document,float]]:
+def search_chunks(vector_store,query:str,k:int,category:Category | None=None,reranker: Reranker | None = None)->list[tuple[Document,float]]:
     search_filter={"category":category}
-    return vector_store.similarity_search(query,k,filter=search_filter)
+    fetch_k = max(reranker.candidates, k) if reranker else k
+    hits = vector_store.similarity_search_with_score(query, k=fetch_k, filter=search_filter)
+    return rerank(reranker, query, hits, k)
 
 def create_vector_store(settings: Settings)->PineconeVectorStore:
     embeddings=OpenAIEmbeddings(model=settings.embedding_model,api_key=settings.openai_api_key.get_secret_value().__str__)

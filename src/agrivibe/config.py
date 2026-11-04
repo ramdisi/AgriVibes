@@ -1,3 +1,4 @@
+from typing import Literal
 from pydantic_settings import SettingsConfigDict,BaseSettings
 from pydantic import SecretStr
 class Settings(BaseSettings):
@@ -11,5 +12,9 @@ class Settings(BaseSettings):
     pinecone_cloud="aws"
     pinecone_region:str="us-east-1"
     chunk_size: int = 1000
-    chunk_overlap: int = 158
+    chunk_overlap: int = 150
     search_k: int = 4
+    reranker:Literal["pinecone","none"]="pinecone"
+    rerank_model:str="bge-reranker-v2-m3"
+    rerank_candidates:int=20
+    cors_origins:list[str]=["http://localhost:3000"]

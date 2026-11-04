@@ -6,6 +6,7 @@ from langchain_pinecone import PineconeVectorStore
 from agrivibe.service.answering import AnswerService
 from agrivibe.agents.fieldoracle.agent import build_field_oracle_agent
 from agrivibe.core.llm import create_chat_model
+from agrivibe.core.reranker import Reranker
 
 @lru_cache
 def get_knowledge_service()->KnowledgeService:
@@ -15,6 +16,7 @@ def get_knowledge_service()->KnowledgeService:
         vector_store=vector_store,
         chunk_size=settings.chunk_size,
         chunk_overlap=settings.chunk_overlap,
+        , get_reranker()
     )
 
 @lru_cache
@@ -32,6 +34,14 @@ def get_answer_service()->AnswerService:
     rag_agent=build_field_oracle_agent(
         create_chat_model(Settings),
         get_vector_store(),
-        k=Settings.search_k
+        k=Settings.search_k,
+        reranker=get_reranker()
     )
     return AnswerService(rag_agent)
+
+@lru_cache
+def get_reranker() -> Reranker | None:
+    settings = get_settings()
+    if settings.reranker == "none":
+        return None
+    return Reranker(settings)

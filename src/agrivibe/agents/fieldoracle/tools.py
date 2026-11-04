@@ -1,11 +1,12 @@
 from curses import meta
 
 from langchain.tools import tool
+from agrivibe.core.reranker import Reranker
 from agrivibe.db.vectorstore import search_chunks,Category
 from langchain_core.documents import Document
 from langchain_core.vectorstores import VectorStore
 
-def make_search_tool(vector_store:VectorStore,k:int):
+def make_search_tool(vector_store:VectorStore,k:int,reranker: Reranker | None = None):
     @tool(response_format="content_and_artifact")
     def search_knowledge(query:str,categorey:Category|None=None):
         """Search the FieldDracle knowledge base for passages about a question.
@@ -21,7 +22,7 @@ def make_search_tool(vector_store:VectorStore,k:int):
         docs = [
                     doc 
                     for doc, score in search_chunks(
-                        vector_store=vector_store, query= query, k=k, category=categorey
+                        vector_store=vector_store, query= query, k=k, category=categorey,reranker
                     )
         ]
         return format_passages(docs),docs

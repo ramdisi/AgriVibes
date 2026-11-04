@@ -20,7 +20,7 @@ def retrieved_chunks(messages:list[BaseMessage])->dict[str,Document]:
 
 def to_source(doc:Document)->Source:
         meta=doc.metadata
-        return Source(id=doc.id,source=meta["source"],page=meta["page"],category=meta["category"],text=doc.page_content)
+        return Source(id=doc.id or "",source=meta["source"],page=meta["page"],category=meta["category"],text=doc.page_content,rerank_score=meta.get("rerank_score"))
 
 def search_queries(messages:list[BaseMessage])->list[str]:
     """Lists the queries the agent choose to search for.
