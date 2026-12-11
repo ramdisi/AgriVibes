@@ -41,8 +41,8 @@ class KnowledgeService:
             return ValueError("No text could be extract")
         chunks=self.splitter.split_documents(pages)
         for number,chunk in enumerate(chunks):
-            chunk.metadata["chunk_id"]*number
-            chunk_id=f"{doc_id}-{number}"
+            chunk.metadata["chunk_id"]=number
+            chunk.id=f"{doc_id}-{number}"
 
         self.vector_store.add_documents(chunks)
         
@@ -55,10 +55,10 @@ class KnowledgeService:
         )
 
     
-    def search(self,query:str,k:int,category:Category|None,rerank: bool = True)->SearchObject:
+    def search(self,query:str,k:int,category:Category|None,rerank: bool = True)->SearchResponse:
         reranker = self.reranker if rerank else None
         hits= [
-            SearchHit(id=doc.id,source=doc.metadata["source"],page=doc.metadata["page"],category=doc.metadata["cate"],text=doc.page_content,score=score,rerank_score=doc.metadata.get("rerank_score"))
+            SearchHit(id=doc.id or "",source=doc.metadata["source"],page=doc.metadata["page"],category=doc.metadata["cate"],text=doc.page_content,score=score,rerank_score=doc.metadata.get("rerank_score"))
             for doc,score in search_chunks(self.vector_store,query,k,category,reranker)
         ]
         return SearchResponse(hits=hits)

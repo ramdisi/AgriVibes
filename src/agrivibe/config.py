@@ -18,3 +18,7 @@ class Settings(BaseSettings):
     rerank_model:str="bge-reranker-v2-m3"
     rerank_candidates:int=20
     cors_origins:list[str]=["http://localhost:3000"]
+    fieldsat_url: str = "http://127.0.0.1:8001/mcp"
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: SecretStr | None = None
+    langfuse_base_url: str = "https://cloud.langfuse.com"

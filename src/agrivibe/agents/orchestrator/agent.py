@@ -3,9 +3,9 @@ from langchain_core.language_models import BaseChatModel
 from langgraph.store.base import BaseStore
 from langgraph.types import Checkpointer
 
-from agrivibe.agents.orchestrator.memory import AgriVibestate,FarmerContext,remember_the_farm
+from agrivibe.agents.orchestrator.memory import AgrivibeState,FarmerContext,remember_the_farm
 from agrivibe.agents.orchestrator.prompt import SYSTEM_PROMPT
-from agrivibe.agents.orchestrator.tools import make_specialist_tools,save_requirements
+from agrivibe.agents.orchestrator.tool import make_specialist_tools,save_requirements
 from agrivibe.core.mcp import FieldSat,pick_tools
 
 def build_orchestrator(model:BaseChatModel,fieldsat:FieldSat,weather_agent,farm_context_agent,knowledge_agent,advisory_agent,checkPointer:Checkpointer=None,store:BaseStore|None=None):
@@ -39,7 +39,7 @@ def build_orchestrator(model:BaseChatModel,fieldsat:FieldSat,weather_agent,farm_
         tools=tools,
         system_prompt=fieldsat.prompt(SYSTEM_PROMPT),
         middleware=[remember_the_farm],
-        state_schema=AgriVibestate,
+        state_schema=AgrivibeState,
         context_schema=FarmerContext,
         checkpointer=checkPointer,
         store=store,
