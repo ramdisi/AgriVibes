@@ -29,6 +29,7 @@ class Finding(TypedDict):
     """One specialist's report: a summary to read, and the data it is based on."""
     summary:str
     data:dict[str,Any]
+    sources:NotRequired[list[dict[str,Any]]]
 
 def merge_findings(current:dict[str,Finding], update:dict[str,Finding])->dict[str,Finding]:
     """Combines the findings that specialists write.
@@ -49,7 +50,7 @@ class AgrivibeState(AgentState):
 
 
 @dynamic_prompt
-def remember_the_farm(request:ModelRequest[FarmerContext])->str:
+async def remember_the_farm(request:ModelRequest[FarmerContext])->str:
     """Adds the farmer's saved field, from the store, to the orchestrator's system prompt.
 
     This runs before every model call, so a new conversation already knows the field the
@@ -57,7 +58,7 @@ def remember_the_farm(request:ModelRequest[FarmerContext])->str:
     """
     prompt=request.system_prompt or ""
     store=request.runtime.store
-    saved=store.get(("farmers",request.runtime.context.user_id),"farm") if store else None
+    saved=await store.aget(("farmers",request.runtime.context.user_id),"farm") if store else None
     if saved is None:
         return prompt
     farm = saved.value

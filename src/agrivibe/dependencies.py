@@ -8,7 +8,6 @@ from langfuse.langchain import CallbackHandler
 from agrivibe.db.vectorstore import create_vector_store
 from agrivibe.service.knowledge import KnowledgeService
 from agrivibe.config import Settings
-from agrivibe.service.answering import AnswerService
 from agrivibe.agents.fieldoracle.agent import build_field_oracle_agent
 from agrivibe.core.llm import create_chat_model
 from agrivibe.core.reranker import Reranker
@@ -20,9 +19,10 @@ from agrivibe.core.mcp import FieldSat
 from agrivibe.core.reranker import Reranker
 from agrivibe.core.tracing import create_tracer
 from agrivibe.db.vectorstore import create_vector_store
-from agrivibe.service.answering import AnswerService
 from agrivibe.service.chatting import ChatService
 from agrivibe.service.knowledge import KnowledgeService
+from agrivibe.service.threads import ThreadService
+from agrivibe.models.farmer import Farmer
 
 @lru_cache
 def get_knowledge_service()->KnowledgeService:
@@ -45,18 +45,6 @@ def get_vector_store()->PineconeVectorStore:
     return create_vector_store(settings)
 
 @lru_cache
-def get_answer_service()->AnswerService:
-    Settings=get_settings()
-    rag_agent=build_field_oracle_agent(
-        create_chat_model(Settings),
-        get_vector_store(),
-        k=Settings.search_k,
-        checkpointer=InMemorySaver(),
-        reranker=get_reranker()
-    )
-    return AnswerService(rag_agent,get_tracer())
-
-@lru_cache
 def get_reranker() -> Reranker | None:
     settings = get_settings()
     if settings.reranker == "none":
@@ -69,7 +57,7 @@ def get_tracer() -> CallbackHandler | None:
     return create_tracer(get_settings())
 
 
-def build_chat_service(settings: Settings, fieldsat: FieldSat) -> ChatService:
+def build_chat_service(settings: Settings, fieldsat: FieldSat,thread:ThreadService) -> ChatService:
     """Builds the specialists and the orchestrator that calls them.
 
     Called once, from the lifespan in main.py: the FieldSat tools are only known after
@@ -97,8 +85,16 @@ def build_chat_service(settings: Settings, fieldsat: FieldSat) -> ChatService:
         checkPointer=InMemorySaver(),
         store=InMemoryStore(),
     )
-    return ChatService(orchestrator, get_tracer())
+    return ChatService(orchestrator,thread, get_tracer())
 
 def get_chat_service(request: Request) -> ChatService:
     """Returns the chat service the lifespan built at startup."""
     return request.app.state.chat_service
+
+def current_farmer()->Farmer:
+    settings=get_settings()
+    return Farmer(id=Settings.farmer_id,name=settings.farmer_name) 
+
+def get_thread_service(request: Request) -> ThreadService:
+    """Returns the thread service the lifespan built at startup."""
+    return request.app.state.thread_service

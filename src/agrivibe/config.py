@@ -22,3 +22,6 @@ class Settings(BaseSettings):
     langfuse_public_key: str | None = None
     langfuse_secret_key: SecretStr | None = None
     langfuse_base_url: str = "https://cloud.langfuse.com"
+    farmer_id: str = "frm_7f3a9c2e"
+    farmer_name: str = "Nimal Perera"
+    database_url: SecretStr

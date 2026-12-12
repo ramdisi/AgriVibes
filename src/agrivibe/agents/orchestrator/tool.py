@@ -7,6 +7,7 @@ from langgraph.types import Command
 
 from agrivibe.agents.fieldsat import FieldContext
 from agrivibe.agents.orchestrator.memory import AgrivibeState,FarmerContext,Finding,Requirments
+from agrivibe.agents.fieldoracle import cited_sources
 
 logger=logging.getLogger(__name__)
 
@@ -40,7 +41,7 @@ def save_finding(name:str,finding:Finding,runtime:ToolRuntime)->Command:
     return Command(update={"findings":{name:finding},"messages":[ToolMessage(as_text(finding),tool_call_id=runtime.tool_call_id)],})
 
 @tool(parse_docstring=True)
-def save_requirements(field_id:str,crop:str,problem:str,timeframe:str,runtime:ToolRuntime[FarmerContext,Agrivibestate])->Command:
+async def save_requirements(field_id:str,crop:str,problem:str,timeframe:str,runtime:ToolRuntime[FarmerContext,Agrivibestate])->Command:
     """Save what the farmer needs. Call it once you know the field, before you ask a specialist about it.
 
     Args:
@@ -51,7 +52,7 @@ def save_requirements(field_id:str,crop:str,problem:str,timeframe:str,runtime:To
     """
     requirments = Requirments(field_id=field_id,crop=crop,problem=problem,timeframe=timeframe)
     if runtime.store is not None:
-        runtime.store.put(("farmers",runtime.context.user_id),"farm",{"field_id":field_id,"crop":crop})
+        await runtime.store.aput(("farmers",runtime.context.user_id),"farm",{"field_id":field_id,"crop":crop})
     return Command(update={
         "requirements":requirments,
         "messages":[ToolMessage(f"Saved:{requirments}",tool_call_id=runtime.tool_call_id)],
@@ -137,6 +138,7 @@ def make_specialist_tools(weather_agent,farm_context_agent,knowledge_agent,advis
             finding = Finding(
                 summary=text if answer.found and text else "The knowledge base does not cover this.",
                 data={"found": answer.found, "citations": citations},
+                sources=cited_sources(result["messages"], citations),
             )
         except Exception as error:
             logger.exception("%s failed", knowledge_agent.name)
