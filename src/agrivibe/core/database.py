@@ -10,7 +10,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
 CONNECT_TIMEOUT_SECONDS=20
-SCHEMA=Path(__file__).with_name("schema.sql").read_text
+SCHEMA=Path(__file__).with_name("schema.sql").read_text()
 
 class Database(NamedTuple):
     pool:AsyncConnectionPool

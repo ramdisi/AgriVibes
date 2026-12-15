@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     embedding_model:str="text-embedding-3-large"
     embedding_diamension:int=1536
     pinecone_index:str="fieldoracle"
-    pinecone_cloud="aws"
+    pinecone_cloud:str="aws"
     pinecone_region:str="us-east-1"
     chunk_size: int = 1000
     chunk_overlap: int = 150

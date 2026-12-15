@@ -33,4 +33,4 @@ async def load_fieldsat(url:str|FastMCP)->FieldSat:
 
 def pick_tools(tools:list[BaseTool],*names:str)->list[BaseTool]:
     by_name={tool.name:tool for tool in tools}
-    return [by_name[name for name in names]]
+    return [by_name[name] for name in names]

@@ -45,7 +45,7 @@ def merge_findings(current:dict[str,Finding], update:dict[str,Finding])->dict[st
 
 class AgrivibeState(AgentState):
     """The orchestrator's state: its messages, plus the shared workflow state."""
-    requirments:NotRequired[Requirments]
+    requirements:NotRequired[Requirments]
     findings:Annotated[dict[str,Finding],merge_findings]
 
 

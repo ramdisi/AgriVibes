@@ -12,13 +12,9 @@ class ChatRequest(BaseModel):
 
 class Finding(BaseModel):
     """specialist report for the message"""
-    summmary:str=Field(description="specialist summary text answer")
+    summary:str=Field(description="specialist summary text answer")
     data:dict[str,Any]=Field(description=("citation or weather,farm context findings"))
     sources:list[Source]=Field(default_factory=list,description="cites, with its file, page, text and rerank score")
-
-class ChatResponse(BaseModel):
-    "Agrivibes reply"
-    thread_id:str=Field(description="conversation the turn belongs to")
 
 class Turn(BaseModel):
     "massage from farmer and the answer for it"
@@ -29,3 +25,7 @@ class Turn(BaseModel):
     findings:dict[str,Finding]=Field(description="what each agent reports")
     started_at:datetime
     seconds:float=Field(description="how long turn takes")
+
+class ChatResponse(Turn):
+    "Agrivibes reply"
+    thread_id:str=Field(description="conversation the turn belongs to")

@@ -4,6 +4,8 @@ from langgraph.checkpoint.memory import InMemorySaver
 from fastapi import Request
 from langgraph.store.memory import InMemoryStore
 from langfuse.langchain import CallbackHandler
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.store.base import BaseStore
 
 from agrivibe.db.vectorstore import create_vector_store
 from agrivibe.service.knowledge import KnowledgeService
@@ -57,7 +59,7 @@ def get_tracer() -> CallbackHandler | None:
     return create_tracer(get_settings())
 
 
-def build_chat_service(settings: Settings, fieldsat: FieldSat,thread:ThreadService) -> ChatService:
+def build_chat_service(settings: Settings, fieldsat: FieldSat,checkpointer: BaseCheckpointSaver, store: BaseStore,thread:ThreadService) -> ChatService:
     """Builds the specialists and the orchestrator that calls them.
 
     Called once, from the lifespan in main.py: the FieldSat tools are only known after
@@ -93,7 +95,7 @@ def get_chat_service(request: Request) -> ChatService:
 
 def current_farmer()->Farmer:
     settings=get_settings()
-    return Farmer(id=Settings.farmer_id,name=settings.farmer_name) 
+    return Farmer(id=settings.farmer_id,name=settings.farmer_name) 
 
 def get_thread_service(request: Request) -> ThreadService:
     """Returns the thread service the lifespan built at startup."""

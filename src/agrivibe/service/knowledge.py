@@ -11,7 +11,7 @@ from agrivibe.core.reranker import Reranker
 from agrivibe.models.knowledge import IndexedResponse, SearchHit, SearchResponse
 
 def make_doc_id(filename:str,data:bytes)->str:
-    editedname = re.sub(r"[^8-z8-9]+", "-", Path(filename).stem.lower()).strip("-")
+    editedname = re.sub(r"[^a-z8-9]+", "-", Path(filename).stem.lower()).strip("-")
     digest = hashlib.sha256(data).hexdigest()[:10]
     return f"{editedname}-{digest}"
 
@@ -38,7 +38,7 @@ class KnowledgeService:
         doc_id=make_doc_id(filename,data)
         pages=read_pdf(data,{"doc_id":doc_id,"source":filename,"category":category})
         if not pages:
-            return ValueError("No text could be extract")
+            raise ValueError("No text could be extract")
         chunks=self.splitter.split_documents(pages)
         for number,chunk in enumerate(chunks):
             chunk.metadata["chunk_id"]=number

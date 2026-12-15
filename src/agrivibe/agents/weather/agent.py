@@ -21,7 +21,7 @@ def build_weather_agent(model:BaseChatModel, fieldsat:FieldSat):
     return create_agent(
         model,
         tools=pick_tools(fieldsat.tools,"get_weather_context"),
-        system_prompt=fieldsat.prompt(),
+        system_prompt=fieldsat.prompt(SYSTEM_PROMPT),
         middleware=[FieldSatReport()],
         context_schema=FieldContext,
         name="weather_agent",

@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS turns (
     tools_called  text[] NOT NULL,
     requirements  jsonb,
     findings      jsonb NOT NULL,
+    started_at    timestamptz NOT NULL,
     seconds       double precision NOT NULL,
     UNIQUE (thread_id, position)
 );

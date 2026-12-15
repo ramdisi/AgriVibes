@@ -41,7 +41,7 @@ def save_finding(name:str,finding:Finding,runtime:ToolRuntime)->Command:
     return Command(update={"findings":{name:finding},"messages":[ToolMessage(as_text(finding),tool_call_id=runtime.tool_call_id)],})
 
 @tool(parse_docstring=True)
-async def save_requirements(field_id:str,crop:str,problem:str,timeframe:str,runtime:ToolRuntime[FarmerContext,Agrivibestate])->Command:
+async def save_requirements(field_id:str,crop:str,problem:str,timeframe:str,runtime:ToolRuntime[FarmerContext,AgrivibeState])->Command:
     """Save what the farmer needs. Call it once you know the field, before you ask a specialist about it.
 
     Args:
@@ -76,7 +76,7 @@ def make_specialist_tools(weather_agent,farm_context_agent,knowledge_agent,advis
     """
     async def ask_fieldsat_agent(agent,name:str,task:str,runtime:ToolRuntime[FarmerContext,AgrivibeState]):
         """Runs the Weather or Farm Context Agent on the saved field and saves its report as a finding."""
-        requirments=runtime.state.get("requirments")
+        requirments=runtime.state.get("requirements")
         if not requirments:
             finding=Finding(summary="No field is saved yet.call save_requirements first.",data={})
             return save_finding(name,finding,runtime)
@@ -100,8 +100,8 @@ def make_specialist_tools(weather_agent,farm_context_agent,knowledge_agent,advis
         cites passage ids in brackets.
 
         Args:
-            question: A complete question that makes sense on its own, for example "When is the first
-                top dressing due for Bg 300 sown on 2 October 2026?"
+            task: What you need, for example "Rainfall and temperature forecast for the next 7 days".
+                The field comes from the saved requirements.
         """
         return await ask_fieldsat_agent(weather_agent, "weather", task, runtime)
 
@@ -144,7 +144,8 @@ def make_specialist_tools(weather_agent,farm_context_agent,knowledge_agent,advis
             logger.exception("%s failed", knowledge_agent.name)
             finding = failed(error)
         return save_finding("knowledge", finding, runtime)
-
+    
+    @tool(parse_docstring=True, return_direct=True)
     async def ask_advisory_agent(decision: str, runtime: ToolRuntime[FarmerContext, AgrivibeState]) -> str:
         """Ask the Advisory Agent for the final recommendation on a decision, such as whether to spray or fertilise this week.
 

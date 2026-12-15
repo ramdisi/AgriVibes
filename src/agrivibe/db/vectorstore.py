@@ -20,6 +20,6 @@ def search_chunks(vector_store,query:str,k:int,category:Category | None=None,rer
 def create_vector_store(settings: Settings)->PineconeVectorStore:
     embeddings=OpenAIEmbeddings(model=settings.embedding_model,api_key=settings.openai_api_key.get_secret_value().__str__)
     pc=Pinecone(api_key=settings.pinecone_api_key.get_secret_value())
-    if pc.has_index(settings.pinecone_index):
+    if not pc.has_index(settings.pinecone_index):
         pc.create_index(name=settings.pinecone_index,spec=ServerlessSpec(cloud=settings.pinecone_cloud,region=settings.pinecone_region),dimension=settings.embedding_diamension,metric="cosine")
     return PineconeVectorStore(index_name=settings.pinecone_index,embedding=embeddings,pinecone_api_key=settings.pinecone_api_key.get_secret_value().__str__())

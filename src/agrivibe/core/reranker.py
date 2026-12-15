@@ -31,7 +31,7 @@ def rerank(reranker:Reranker|None,query:str,hits:list[tuple[Document,float]],k:i
         return hits[:k]
     reranked=[]
     for (doc,similarity),rerank_score in zip(hits,scores):
-        metadata={**doc.metadata,"rearank_score":rerank_score}
+        metadata={**doc.metadata,"rerank_score":rerank_score}
         doc=Document(id=doc.id,page_content=doc.page_content,metadata=metadata)
         reranked.append((doc,similarity))
     reranked.sort(key=lambda hit:hit[0].metadata["rerank_score"],reverse=True)
