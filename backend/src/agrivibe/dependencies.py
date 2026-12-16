@@ -11,12 +11,17 @@ from agrivibe.db.vectorstore import create_vector_store
 from agrivibe.service.knowledge import KnowledgeService
 from agrivibe.config import Settings
 from agrivibe.agents.fieldoracle.agent import build_field_oracle_agent
+from agrivibe.agents.fieldoracle.prompt import SYSTEM_PROMPT as KNOWLEDGE_PROMPT
 from agrivibe.core.llm import create_chat_model
 from agrivibe.core.reranker import Reranker
 from agrivibe.agents.advisory import build_advisory_agent
+from agrivibe.agents.advisory.prompt import SYSTEM_PROMPT as ADVISORY_PROMPT
 from agrivibe.agents.farm_context import build_farm_context_agent
+from agrivibe.agents.farm_context.prompt import SYSTEM_PROMPT as FARM_PROMPT
 from agrivibe.agents.orchestrator import build_orchestrator
+from agrivibe.agents.orchestrator.prompt import SYSTEM_PROMPT as ORCHESTRATOR_PROMPT
 from agrivibe.agents.weather import build_weather_agent
+from agrivibe.agents.weather.prompt import SYSTEM_PROMPT as WEATHER_PROMPT
 from agrivibe.core.mcp import FieldSat
 from agrivibe.core.reranker import Reranker
 from agrivibe.core.tracing import create_tracer
@@ -25,6 +30,8 @@ from agrivibe.service.chatting import ChatService
 from agrivibe.service.knowledge import KnowledgeService
 from agrivibe.service.threads import ThreadService
 from agrivibe.models.farmer import Farmer
+from agrivibe.core.tracing import Observability, create_observability, create_tracer, prompt_tracing
+from agrivibe.core.guardrails import advisory_guardrails,openai_moderation,orchestrator_guardrails,specialist_guardrails
 
 @lru_cache
 def get_knowledge_service()->KnowledgeService:
@@ -58,6 +65,11 @@ def get_tracer() -> CallbackHandler | None:
     """Returns the shared Langfuse handler, or None when the Langfuse keys are not set."""
     return create_tracer(get_settings())
 
+@lru_cache
+def get_observability() -> Observability | None:
+    """Returns the shared Langfuse helper for per-turn traces and scores, or None without Langfuse keys."""
+    return create_observability(get_settings())
+
 
 def build_chat_service(settings: Settings, fieldsat: FieldSat,checkpointer: BaseCheckpointSaver, store: BaseStore,thread:ThreadService) -> ChatService:
     """Builds the specialists and the orchestrator that calls them.
@@ -73,10 +85,12 @@ def build_chat_service(settings: Settings, fieldsat: FieldSat,checkpointer: Base
         The service behind POST /chat.
     """
     model = create_chat_model(settings)
-    weather_agent = build_weather_agent(model, fieldsat)
-    farm_context_agent = build_farm_context_agent(model, fieldsat)
-    knowledge_agent = build_field_oracle_agent(model, get_vector_store(), k=settings.search_k, reranker=get_reranker())
-    advisory_agent = build_advisory_agent(model)
+    specialist_guards = specialist_guardrails(settings)
+    weather_agent = build_weather_agent(model, fieldsat, [*specialist_guards, *prompt_tracing(settings, "agrivibe-weather", fieldsat.prompt(WEATHER_PROMPT))])
+    farm_context_agent = build_farm_context_agent(model, fieldsat, [*specialist_guards, *prompt_tracing(settings, "agrivibe-farm-context", fieldsat.prompt(FARM_PROMPT))])
+    knowledge_agent = build_field_oracle_agent(model, get_vector_store(), k=settings.search_k, reranker=get_reranker(),middleware=prompt_tracing(settings, "agrivibe-knowledge", KNOWLEDGE_PROMPT))
+    advisory_agent = build_advisory_agent(model, prompt_tracing(settings, "agrivibe-advisory", ADVISORY_PROMPT))
+    store = store or InMemoryStore()
     orchestrator = build_orchestrator(
         model,
         fieldsat,
@@ -84,10 +98,22 @@ def build_chat_service(settings: Settings, fieldsat: FieldSat,checkpointer: Base
         farm_context_agent,
         knowledge_agent,
         advisory_agent,
-        checkPointer=InMemorySaver(),
-        store=InMemoryStore(),
+        checkPointer=checkpointer or InMemorySaver(),
+        store=store,
+        guardrails=[*orchestrator_guardrails(
+            settings,
+            openai_moderation(settings.openai_api_key.get_secret_value(), settings.moderation_model)
+            if settings.moderation else None,
+        ), *prompt_tracing(settings, "agrivibe-orchestrator", fieldsat.prompt(ORCHESTRATOR_PROMPT))],
     )
-    return ChatService(orchestrator,thread, get_tracer())
+    return ChatService(
+        orchestrator,
+        thread,
+        get_tracer(),
+        observability=get_observability(),
+        store=store,
+        guardrails_enabled=settings.guardrails,
+    )
 
 def get_chat_service(request: Request) -> ChatService:
     """Returns the chat service the lifespan built at startup."""
