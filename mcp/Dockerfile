@@ -9,4 +9,4 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY . .
 
 EXPOSE 8001
-CMD ["uv", "run", "python", "-m", "agrivibe_mcp", "--host", "0.0.0.0", "--port", "8001"]
+CMD ["uv", "run", "fieldsat", "--transport", "http", "--host", "0.0.0.0", "--port", "8001"]
