@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 from pydantic import BaseModel,Field
 from datetime import datetime
 
@@ -29,3 +29,6 @@ class Turn(BaseModel):
 class ChatResponse(Turn):
     "Agrivibes reply"
     thread_id:str=Field(description="conversation the turn belongs to")
+    status: Literal["answered", "needs_clarification", "refused"] = Field(default="answered")
+    guardrails: list[str] = Field(default_factory=list)
+    trace_id: str | None = Field(default=None)

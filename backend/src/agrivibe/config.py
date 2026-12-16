@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     langfuse_public_key: str | None = None
     langfuse_secret_key: SecretStr | None = None
     langfuse_base_url: str = "https://cloud.langfuse.com"
+    langfuse_environment:str="development"
     farmer_id: str = "frm_7f3a9c2e"
     farmer_name: str = "Nimal Perera"
     database_url: SecretStr
+    moderation: bool = True
+    moderation_model: str = "omni-moderation-latest"
+    guardrails: bool = True
+    max_model_calls: int = 12
+    max_tool_calls: int = 10

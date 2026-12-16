@@ -7,7 +7,7 @@ from agrivibe.agents.fieldoracle.schemas import CitedAnswer
 from agrivibe.core.reranker import Reranker
 from langgraph.types import Checkpointer
 
-def build_field_oracle_agent(model:BaseChatModel,vector_store:VectorStore,k:int=20,reranker: Reranker | None = None,checkpointer:Checkpointer=None):
+def build_field_oracle_agent(model:BaseChatModel,vector_store:VectorStore,k:int=20,reranker: Reranker | None = None,checkpointer:Checkpointer=None,middleware=(),):
     
     agent = create_agent(
             model=model,
@@ -16,5 +16,6 @@ def build_field_oracle_agent(model:BaseChatModel,vector_store:VectorStore,k:int=
             response_format=CitedAnswer,
             checkpointer=checkpointer,
             name="FieldOracle",
+            middleware=list(middleware),
         )
     return agent

@@ -8,7 +8,7 @@ from agrivibe.agents.orchestrator.prompt import SYSTEM_PROMPT
 from agrivibe.agents.orchestrator.tool import make_specialist_tools,save_requirements
 from agrivibe.core.mcp import FieldSat,pick_tools
 
-def build_orchestrator(model:BaseChatModel,fieldsat:FieldSat,weather_agent,farm_context_agent,knowledge_agent,advisory_agent,checkPointer:Checkpointer=None,store:BaseStore|None=None):
+def build_orchestrator(model:BaseChatModel,fieldsat:FieldSat,weather_agent,farm_context_agent,knowledge_agent,advisory_agent,checkPointer:Checkpointer=None,store:BaseStore|None=None,guardrails=(),):
     """Builds the orchestrator: the one agent the farmer talks to.
 
     It works out what the farmer needs and calls the specialists as tools. Only the
@@ -38,7 +38,7 @@ def build_orchestrator(model:BaseChatModel,fieldsat:FieldSat,weather_agent,farm_
         model,
         tools=tools,
         system_prompt=fieldsat.prompt(SYSTEM_PROMPT),
-        middleware=[remember_the_farm],
+        middleware=[remember_the_farm, *guardrails],
         state_schema=AgrivibeState,
         context_schema=FarmerContext,
         checkpointer=checkPointer,
